@@ -92,8 +92,10 @@ jobs:
 
       - name: Resolve PR number
         id: pr
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
         run: |
-          echo "number=${{ inputs.pr_number }}" >> "$GITHUB_OUTPUT"
+          echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
 
       - name: Determine assignee
         id: assignee
