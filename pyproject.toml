@@ -45,7 +45,7 @@ dependencies = [
     "openai>=1.74.0,<4",
     "typing_extensions>=4.9",
     "wait_for2>=0.4.1,<1; python_version<'3.12'",
-    "websockets>=13.1",
+    "websockets>=17.4",
     "pyyaml>=6,<7",
     "num2words>=0.5.14",
     # Required by LocalSmartTurnAnalyzerV3
@@ -380,3 +380,6 @@ showcontent = true
 directory = "other"
 name = "Other"
 showcontent = true
+
+[tool.uv]
+override-dependencies = ["websockets>=17.4"]
