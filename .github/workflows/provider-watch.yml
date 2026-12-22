@@ -83,9 +83,10 @@ jobs:
 
       - name: Slice the units into groups
         id: groups
+        env:
+          ONLY: ${{ inputs.only }}
+          LIMIT: ${{ inputs.limit }}
         run: |
-          ONLY="${{ inputs.only }}"
-          LIMIT="${{ inputs.limit }}"
           ARGS=(--json --group-size "$PW_GROUP_SIZE")
           [ -n "$ONLY" ] && ARGS+=(--only "$ONLY")
           [ -n "$LIMIT" ] && ARGS+=(--limit "$LIMIT")

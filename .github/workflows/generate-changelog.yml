@@ -42,29 +42,34 @@ jobs:
 
       - name: Set release date
         id: set_date
+        env:
+          INPUT_DATE: ${{ inputs.date }}
         run: |
-          if [ -z "${{ inputs.date }}" ]; then
+          if [ -z "$INPUT_DATE" ]; then
             RELEASE_DATE=$(date +%Y-%m-%d)
             echo "Using today's date: $RELEASE_DATE"
           else
-            RELEASE_DATE="${{ inputs.date }}"
+            RELEASE_DATE="$INPUT_DATE"
             echo "Using provided date: $RELEASE_DATE"
           fi
           echo "release_date=$RELEASE_DATE" >> $GITHUB_OUTPUT
 
       - name: Validate inputs
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DATE: ${{ inputs.date }}
         run: |
           # Validate version format (basic check)
-          if ! [[ "${{ inputs.version }}" =~ ^[0-9]+\.[0-9]+\.[0-9]+.*$ ]]; then
+          if ! [[ "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+.*$ ]]; then
             echo "Error: Version must be in format X.Y.Z (e.g., 0.0.97)"
             exit 1
           fi
 
           # Validate date format if provided
-          if [ -n "${{ inputs.date }}" ]; then
-            if ! date -d "${{ inputs.date }}" >/dev/null 2>&1; then
+          if [ -n "$INPUT_DATE" ]; then
+            if ! date -d "$INPUT_DATE" >/dev/null 2>&1; then
               # Try macOS date format
-              if ! date -j -f "%Y-%m-%d" "${{ inputs.date }}" >/dev/null 2>&1; then
+              if ! date -j -f "%Y-%m-%d" "$INPUT_DATE" >/dev/null 2>&1; then
                 echo "Error: Date must be in YYYY-MM-DD format (e.g., 2025-12-04)"
                 exit 1
               fi
@@ -93,14 +98,20 @@ jobs:
           echo "has_fragments=true" >> $GITHUB_OUTPUT
 
       - name: Preview changelog
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          RELEASE_DATE: ${{ steps.set_date.outputs.release_date }}
         run: |
-          echo "## Preview of changelog for version ${{ inputs.version }}"
+          echo "## Preview of changelog for version $INPUT_VERSION"
           echo ""
-          uv run towncrier build --draft --version "${{ inputs.version }}" --date "${{ steps.set_date.outputs.release_date }}"
+          uv run towncrier build --draft --version "$INPUT_VERSION" --date "$RELEASE_DATE"
 
       - name: Build changelog
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          RELEASE_DATE: ${{ steps.set_date.outputs.release_date }}
         run: |
-          uv run towncrier build --version "${{ inputs.version }}" --date "${{ steps.set_date.outputs.release_date }}" --yes
+          uv run towncrier build --version "$INPUT_VERSION" --date "$RELEASE_DATE" --yes
 
       # Record symbols removed in this release. Diffs the previous release tag's
       # deprecations.json against the working tree and appends to removals.json,
@@ -110,16 +121,20 @@ jobs:
       # modules that were moved or removed without a deprecation, in the same run;
       # review and fix those drafts by hand in this release PR.
       - name: Update removals registry
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          uv run python scripts/deprecations/generate_removals.py --version "${{ inputs.version }}" --draft-removals
+          uv run python scripts/deprecations/generate_removals.py --version "$INPUT_VERSION" --draft-removals
 
       # Record the RTVI protocol version this release ships. Adds it to
       # rtvi/spec/released.json, which rides along in this same release PR, so
       # tests/test_rtvi_spec.py keeps its wire format from changing. No-op when
       # an earlier release already shipped the version.
       - name: Record released RTVI protocol version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          uv run python scripts/rtvi/record_released_spec.py --version "${{ inputs.version }}"
+          uv run python scripts/rtvi/record_released_spec.py --version "$INPUT_VERSION"
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
